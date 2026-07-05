@@ -1,0 +1,39 @@
+services:
+  api:
+    image: python:3.12
+    container_name: worldcup-api
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: >
+      bash -c "
+      pip install uv &&
+      uv sync &&
+      uv run uvicorn app.main:app --host 0.0.0.0 --reload
+      "
+    ports:
+      - "8000:8000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    env_file:
+      - .env
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:8
+    container_name: worldcup-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand(\"ping\")' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
